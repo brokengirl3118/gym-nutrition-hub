@@ -43,45 +43,18 @@ export default function Navbar() {
   ];
 
   return (
-    <nav className="sticky top-0 z-50 border-b border-pink-100 bg-white/90 shadow-sm backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:px-5">
-        <Link href="/" className="flex shrink-0 items-center gap-2">
-          <CatLogo size={40} />
-          <span className="hidden bg-gradient-to-r from-pink-500 to-rose-500 bg-clip-text text-lg font-black tracking-tight text-transparent sm:inline">
+    <nav className="sticky top-0 z-50 border-b border-pink-100 bg-white/95 shadow-sm backdrop-blur-md">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-5">
+        {/* Logo */}
+        <Link href="/" className="order-1 flex shrink-0 items-center gap-2">
+          <CatLogo size={38} />
+          <span className="bg-gradient-to-r from-pink-500 to-rose-500 bg-clip-text text-base font-black tracking-tight text-transparent sm:text-lg">
             YUMMY TUMMY
           </span>
         </Link>
 
-        {/* Scrollable Nav Links */}
-        <div className="flex items-center gap-1 overflow-x-auto">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                title={item.name}
-                className={`relative flex items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2 text-xs font-semibold transition sm:px-3 ${
-                  active
-                    ? "bg-pink-50 text-pink-600 ring-1 ring-pink-200"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                }`}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span className="hidden xl:inline">{item.name}</span>
-                {item.showBadge && trackerCount > 0 && (
-                  <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-pink-500 px-1 text-[10px] font-bold text-white">
-                    {trackerCount}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
-        </div>
-
-        {/* Fixed Right Controls (Outside overflow-x-auto so Bell Dropdown Opens Freely) */}
-        <div className="flex shrink-0 items-center gap-1.5">
+        {/* Right Controls (Bell + Sign Out) */}
+        <div className="order-2 flex shrink-0 items-center gap-1.5 xl:order-3">
           <NotificationBell />
           <button
             onClick={signOut}
@@ -90,6 +63,33 @@ export default function Navbar() {
           >
             <LogOut className="h-4 w-4" />
           </button>
+        </div>
+
+        {/* Full-Name Wrapped Navigation Buttons (No Horizontal Scroll) */}
+        <div className="order-3 flex w-full flex-wrap items-center justify-center gap-1.5 border-t border-pink-100 pt-2.5 xl:order-2 xl:w-auto xl:border-t-0 xl:pt-0">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`relative flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition sm:py-2 ${
+                  active
+                    ? "bg-pink-50 text-pink-600 ring-1 ring-pink-200"
+                    : "border border-slate-100 bg-slate-50/70 text-slate-700 hover:bg-slate-100 hover:text-slate-900 xl:border-transparent xl:bg-transparent"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+                <span>{item.name}</span>
+                {item.showBadge && trackerCount > 0 && (
+                  <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-pink-500 px-1 text-[10px] font-bold text-white">
+                    {trackerCount}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
         </div>
       </div>
     </nav>
