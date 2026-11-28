@@ -3,90 +3,85 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    color-scheme: light;
   }
 
   body {
-    background-color: #05070a;
+    background-color: #f8fafc;
     background-image:
-      /* Subtle architectural grid */
-      linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-      /* Smooth multi-color ambient glows */
-      radial-gradient(circle at 12% 15%, rgba(16, 185, 129, 0.16), transparent 38%),
-      radial-gradient(circle at 88% 12%, rgba(6, 182, 212, 0.16), transparent 38%),
-      radial-gradient(circle at 75% 85%, rgba(139, 92, 246, 0.14), transparent 42%),
-      radial-gradient(circle at 15% 88%, rgba(245, 158, 11, 0.08), transparent 38%),
-      linear-gradient(180deg, #05070a 0%, #080c12 50%, #040608 100%);
-    background-size: 40px 40px, 40px 40px, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+      radial-gradient(circle at 10% 10%, rgba(16, 185, 129, 0.12), transparent 35%),
+      radial-gradient(circle at 90% 15%, rgba(14, 165, 233, 0.12), transparent 38%),
+      radial-gradient(circle at 50% 95%, rgba(139, 92, 246, 0.08), transparent 40%),
+      linear-gradient(180deg, #ffffff 0%, #f8fafc 60%, #f1f5f9 100%);
     background-attachment: fixed;
-    color: #f4f4f5;
+    color: #0f172a;
     min-height: 100vh;
   }
 }
 
-/* Sharp-Edged Multi-Color Glass Card */
+/* Clean Rounded Light Card (used across all pages) */
 .neon-card {
   position: relative;
-  border-radius: 2px !important;
-  background: linear-gradient(145deg, rgba(12, 18, 28, 0.86), rgba(5, 8, 14, 0.94));
-  border: 1px solid rgba(56, 189, 248, 0.28);
-  box-shadow:
-    0 10px 30px -10px rgba(0, 0, 0, 0.8),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(12px);
-  transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/* Sharp Top Gradient Accent Bar */
-.neon-card::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: linear-gradient(90deg, #10b981, #06b6d4, #8b5cf6);
-  opacity: 0.75;
-  transition: opacity 0.25s ease;
+  border-radius: 1rem !important;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 8px 24px -8px rgba(15, 23, 42, 0.08);
+  backdrop-filter: blur(10px);
+  transition: all 0.25s ease;
 }
 
 .neon-card:hover {
-  border-color: rgba(34, 211, 238, 0.75);
-  box-shadow:
-    0 14px 36px -8px rgba(6, 182, 212, 0.22),
-    0 0 20px rgba(139, 92, 246, 0.14);
-  transform: translateY(-3px);
+  border-color: #10b981;
+  box-shadow: 0 14px 30px -10px rgba(16, 185, 129, 0.18);
+  transform: translateY(-2px);
 }
 
-.neon-card:hover::before {
-  opacity: 1;
-}
-
-/* Sharp-Edged Multi-Color Gradient Button */
+/* Smooth Rounded Primary Button */
 .neon-btn {
-  border-radius: 2px !important;
-  background: linear-gradient(90deg, #10b981 0%, #06b6d4 55%, #3b82f6 100%);
-  background-size: 200% auto;
-  color: #030712;
+  border-radius: 0.75rem !important;
+  background: linear-gradient(90deg, #059669 0%, #0284c7 100%);
+  color: #ffffff !important;
   font-weight: 700;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  box-shadow: 0 0 18px rgba(6, 182, 212, 0.35);
-  transition: all 0.3s ease;
+  border: none;
+  box-shadow: 0 6px 16px -4px rgba(5, 150, 105, 0.35);
+  transition: all 0.2s ease;
 }
 
 .neon-btn:hover {
-  background-position: right center;
-  box-shadow: 0 0 26px rgba(56, 189, 248, 0.55);
+  filter: brightness(1.06);
   transform: translateY(-1px);
 }
 
-/* Sharp Scrollbar */
+/* Ensure older dark-mode utility classes on secondary pages stay readable in Light Mode */
+main .text-white {
+  color: #0f172a;
+}
+main .bg-zinc-950,
+main .bg-zinc-900\/60,
+main .bg-black,
+main .bg-black\/70,
+main .bg-black\/60,
+main .bg-black\/50 {
+  background-color: #ffffff;
+  border-color: #e2e8f0;
+  border-radius: 1rem;
+}
+main .text-zinc-400,
+main .text-zinc-300 {
+  color: #475569;
+}
+
+/* Clean Light Scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
+  width: 7px;
 }
 ::-webkit-scrollbar-track {
-  background: #05070a;
+  background: #f1f5f9;
 }
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #10b981, #06b6d4, #8b5cf6);
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #10b981;
 }

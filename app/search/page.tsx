@@ -28,6 +28,89 @@ interface FoodItem {
   };
 }
 
+interface UnitOption {
+  id: string;
+  label: string;
+  gramsPerUnit: number;
+  presets: number[];
+}
+
+// Smart unit detector based on food name
+function getSmartUnits(foodName: string): {
+  units: UnitOption[];
+  defaultUnitId: string;
+  defaultAmount: number;
+} {
+  const name = foodName.toLowerCase();
+
+  // 1. Liquids (ml, cup, glass, tbsp)
+  if (
+    /\b(milk|juice|water|shake|smoothie|oil|tea|coffee|soup|lassi|drink|soda|cola|buttermilk|broth|kefir|yogurt drink)\b/.test(
+      name
+    )
+  ) {
+    return {
+      units: [
+        { id: "ml", label: "ml", gramsPerUnit: 1, presets: [100, 200, 250, 500] },
+        { id: "cup", label: "Cup (240 ml)", gramsPerUnit: 240, presets: [0.5, 1, 1.5, 2] },
+        { id: "glass", label: "Glass (250 ml)", gramsPerUnit: 250, presets: [1, 2, 3] },
+        { id: "tbsp", label: "Tbsp (15 ml)", gramsPerUnit: 15, presets: [1, 2, 3, 4] },
+        { id: "g", label: "Grams", gramsPerUnit: 1, presets: [100, 200, 250] },
+      ],
+      defaultUnitId: "ml",
+      defaultAmount: 250,
+    };
+  }
+
+  // 2. Countable items (eggs, fruits, rotis, scoops, slices)
+  const pieceMap: { pattern: RegExp; grams: number; label: string }[] = [
+    { pattern: /\begg/, grams: 50, label: "Piece (~50g)" },
+    { pattern: /\bbanana/, grams: 118, label: "Medium (~118g)" },
+    { pattern: /\bapple/, grams: 182, label: "Medium (~182g)" },
+    { pattern: /\borange/, grams: 131, label: "Medium (~131g)" },
+    { pattern: /\b(roti|chapati|idli)/, grams: 40, label: "Piece (~40g)" },
+    { pattern: /\b(paratha|dosa)/, grams: 85, label: "Piece (~85g)" },
+    { pattern: /\b(bread|toast|slice)/, grams: 30, label: "Slice (~30g)" },
+    { pattern: /\b(whey|protein powder|creatine)/, grams: 30, label: "Scoop (~30g)" },
+  ];
+
+  for (const item of pieceMap) {
+    if (item.pattern.test(name)) {
+      return {
+        units: [
+          { id: "piece", label: item.label, gramsPerUnit: item.grams, presets: [1, 2, 3, 4] },
+          { id: "g", label: "Grams", gramsPerUnit: 1, presets: [50, 100, 150, 200] },
+          { id: "cup", label: "Cup (~150g)", gramsPerUnit: 150, presets: [0.5, 1, 2] },
+          { id: "oz", label: "Ounce (28g)", gramsPerUnit: 28.35, presets: [1, 2, 4] },
+        ],
+        defaultUnitId: "piece",
+        defaultAmount: 1,
+      };
+    }
+  }
+
+  // 3. Solid foods, grains, veggies, meats, paneer
+  const cupGrams = /\b(oat|cereal|flour)/.test(name)
+    ? 85
+    : /\b(spinach|lettuce|salad|greens)/.test(name)
+    ? 30
+    : /\b(rice|dal|lentil|beans|pasta)/.test(name)
+    ? 175
+    : 150;
+
+  return {
+    units: [
+      { id: "g", label: "Grams", gramsPerUnit: 1, presets: [50, 100, 150, 200, 250] },
+      { id: "cup", label: `Cup (~${cupGrams}g)`, gramsPerUnit: cupGrams, presets: [0.5, 1, 1.5, 2] },
+      { id: "bowl", label: "Bowl (~200g)", gramsPerUnit: 200, presets: [0.5, 1, 1.5, 2] },
+      { id: "tbsp", label: "Tbsp (~15g)", gramsPerUnit: 15, presets: [1, 2, 3, 4] },
+      { id: "oz", label: "Ounce (28g)", gramsPerUnit: 28.35, presets: [2, 4, 6, 8] },
+    ],
+    defaultUnitId: "g",
+    defaultAmount: 100,
+  };
+}
+
 const RDA = {
   male: {
     vitaminA: 900,
@@ -58,48 +141,70 @@ function SearchContent() {
   const [query, setQuery] = useState(initialQuery);
   const [foods, setFoods] = useState<FoodItem[]>([]);
   const [selected, setSelected] = useState<FoodItem | null>(null);
-  const [grams, setGrams] = useState<number>(100);
+  const [unitId, setUnitId] = useState<string>("g");
+  const [amount, setAmount] = useState<number>(100);
   const [gender, setGender] = useState<"male" | "female">("male");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [addedMsg, setAddedMsg] = useState(false);
 
-  const runSearch = async (searchTerm: string) => {
-    if (!searchTerm.trim()) return;
-    setLoading(true);
-    setError("");
-    try {
-      const res = await fetch(`/api/foods?q=${encodeURIComponent(searchTerm)}`);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Search failed");
-      setFoods(data.foods || []);
-      if (data.foods?.length > 0) {
-        setSelected(data.foods[0]);
-      }
-    } catch {
-      setError("Could not load food data. Please try again.");
-    } finally {
-      setLoading(false);
-    }
+  const selectFood = (food: FoodItem) => {
+    setSelected(food);
+    const smart = getSmartUnits(food.name);
+    setUnitId(smart.defaultUnitId);
+    setAmount(smart.defaultAmount);
   };
 
+  // Live Auto-Search (debounced 450ms as user types)
   useEffect(() => {
-    if (initialQuery) {
-      runSearch(initialQuery);
+    const trimmed = query.trim();
+    if (trimmed.length < 2) {
+      setFoods([]);
+      setLoading(false);
+      return;
     }
-  }, [initialQuery]);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    runSearch(query);
-  };
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setLoading(true);
+      setError("");
+      try {
+        const res = await fetch(`/api/foods?q=${encodeURIComponent(trimmed)}`, {
+          signal: controller.signal,
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Search failed");
+        const list = data.foods || [];
+        setFoods(list);
+        if (list.length > 0) {
+          selectFood(list[0]);
+        }
+      } catch (err: any) {
+        if (err.name !== "AbortError") {
+          setError("Could not load food data. Please try again.");
+        }
+      } finally {
+        setLoading(false);
+      }
+    }, 450);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query]);
+
+  const smartConfig = selected ? getSmartUnits(selected.name) : null;
+  const activeUnit =
+    smartConfig?.units.find((u) => u.id === unitId) || smartConfig?.units[0];
+  const equivalentGrams = activeUnit ? amount * activeUnit.gramsPerUnit : amount;
 
   const handleAddToTracker = () => {
-    if (!selected || grams <= 0) return;
-    const factor = grams / 100;
+    if (!selected || equivalentGrams <= 0) return;
+    const factor = equivalentGrams / 100;
     addLoggedFood({
-      name: selected.name,
-      grams,
+      name: `${selected.name} (${amount} ${activeUnit?.id || "g"})`,
+      grams: Math.round(equivalentGrams),
       nutrients: {
         calories: selected.per100g.calories * factor,
         protein: selected.per100g.protein * factor,
@@ -120,50 +225,44 @@ function SearchContent() {
     setTimeout(() => setAddedMsg(false), 1800);
   };
 
-  const scale = (val: number) => ((val / 100) * grams).toFixed(1);
+  const scale = (val: number) => ((val / 100) * equivalentGrams).toFixed(1);
   const pct = (val: number, target: number) =>
-    Math.min(100, Math.round((((val / 100) * grams) / target) * 100));
+    Math.min(100, Math.round((((val / 100) * equivalentGrams) / target) * 100));
 
   const targets = RDA[gender];
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8">
-      <h1 className="text-2xl font-bold text-white md:text-3xl">
+      <h1 className="text-2xl font-extrabold text-slate-900 md:text-3xl">
         Search All World Foods
       </h1>
-      <p className="mt-1 text-sm text-zinc-400">
-        Search any raw food, meal, or global brand (e.g., chicken breast, paneer, banana, oats, whey protein).
+      <p className="mt-1 text-sm text-slate-600">
+        Start typing any food name — related foods appear automatically. Measure in ml, cups, pieces, or grams.
       </p>
 
-      {/* Search Bar */}
-      <form onSubmit={handleSubmit} className="mt-5 flex gap-2">
-        <div className="relative flex-1">
-          <Search className="absolute left-3.5 top-3.5 h-5 w-5 text-zinc-400" />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Type any food name and press Enter..."
-            className="w-full rounded-xl border border-zinc-800 bg-zinc-900 py-3 pl-11 pr-4 text-sm text-white placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
-          />
-        </div>
-        <button
-          type="submit"
-          disabled={loading}
-          className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-6 py-3 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-50"
-        >
-          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Search"}
-        </button>
-      </form>
+      {/* Auto-Search Input */}
+      <div className="relative mt-5">
+        <Search className="absolute left-4 top-3.5 h-5 w-5 text-slate-400" />
+        <input
+          type="text"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Start typing... (e.g., milk, boiled egg, chicken breast, banana, paneer)"
+          className="w-full rounded-2xl border border-slate-200 bg-white py-3.5 pl-12 pr-12 text-sm text-slate-900 shadow-sm placeholder-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+        />
+        {loading && (
+          <Loader2 className="absolute right-4 top-3.5 h-5 w-5 animate-spin text-emerald-600" />
+        )}
+      </div>
 
-      {error && <p className="mt-4 text-sm text-red-400">{error}</p>}
+      {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
 
       <div className="mt-8 grid gap-6 lg:grid-cols-12">
-        {/* Left: Search Results List */}
+        {/* Left: Live Search Results */}
         <div className="space-y-3 lg:col-span-5">
           {foods.length === 0 && !loading && (
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-8 text-center text-sm text-zinc-400">
-              Search a food above to see nutrition facts and images.
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 p-8 text-center text-sm text-slate-500">
+              Type at least 2 letters above to see live food results and HD photos.
             </div>
           )}
 
@@ -172,14 +271,14 @@ function SearchContent() {
             return (
               <button
                 key={food.id}
-                onClick={() => setSelected(food)}
-                className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition ${
+                onClick={() => selectFood(food)}
+                className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition ${
                   isSelected
-                    ? "border-emerald-500 bg-emerald-500/10"
-                    : "border-zinc-800 bg-zinc-900/50 hover:border-zinc-700"
+                    ? "border-emerald-500 bg-emerald-50/70 shadow-sm"
+                    : "border-slate-200 bg-white hover:border-emerald-300"
                 }`}
               >
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-800">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-100">
                   {food.image ? (
                     <img
                       src={food.image}
@@ -187,17 +286,17 @@ function SearchContent() {
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <Utensils className="h-5 w-5 text-zinc-500" />
+                    <Utensils className="h-5 w-5 text-slate-400" />
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-white">
+                  <p className="truncate text-sm font-bold text-slate-900">
                     {food.name}
                   </p>
-                  <p className="truncate text-xs text-zinc-400">
+                  <p className="truncate text-xs text-slate-500">
                     {food.brand} • {food.source}
                   </p>
-                  <p className="mt-1 text-xs text-emerald-400">
+                  <p className="mt-1 text-xs font-semibold text-emerald-700">
                     {food.per100g.calories.toFixed(0)} kcal •{" "}
                     {food.per100g.protein.toFixed(1)}g protein (per 100g)
                   </p>
@@ -207,39 +306,48 @@ function SearchContent() {
           })}
         </div>
 
-        {/* Right: Quantity & Vitamin Calculator */}
+        {/* Right: Smart Unit & Vitamin Calculator */}
         <div className="lg:col-span-7">
-          {selected ? (
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6">
+          {selected && smartConfig && activeUnit ? (
+            <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
               <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                  <span className="rounded-md bg-zinc-800 px-2 py-0.5 text-xs text-zinc-300">
-                    {selected.source}
-                  </span>
-                  <h2 className="mt-2 text-xl font-bold text-white">
-                    {selected.name}
-                  </h2>
-                  <p className="text-xs text-zinc-400">{selected.brand}</p>
+                <div className="flex items-center gap-4">
+                  {selected.image && (
+                    <img
+                      src={selected.image}
+                      alt={selected.name}
+                      className="h-16 w-16 rounded-2xl border border-slate-200 object-cover"
+                    />
+                  )}
+                  <div>
+                    <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                      {selected.source}
+                    </span>
+                    <h2 className="mt-1 text-xl font-extrabold text-slate-900">
+                      {selected.name}
+                    </h2>
+                    <p className="text-xs text-slate-500">{selected.brand}</p>
+                  </div>
                 </div>
 
-                {/* Gender Toggle for % Daily Value */}
-                <div className="flex rounded-lg border border-zinc-800 bg-zinc-950 p-1 text-xs">
+                {/* Gender Toggle */}
+                <div className="flex rounded-xl border border-slate-200 bg-slate-100 p-1 text-xs">
                   <button
                     onClick={() => setGender("male")}
-                    className={`rounded-md px-3 py-1.5 font-medium ${
+                    className={`rounded-lg px-3 py-1.5 font-semibold transition ${
                       gender === "male"
-                        ? "bg-emerald-500 text-zinc-950"
-                        : "text-zinc-400"
+                        ? "bg-white text-emerald-700 shadow-sm"
+                        : "text-slate-600"
                     }`}
                   >
                     Male %DV
                   </button>
                   <button
                     onClick={() => setGender("female")}
-                    className={`rounded-md px-3 py-1.5 font-medium ${
+                    className={`rounded-lg px-3 py-1.5 font-semibold transition ${
                       gender === "female"
-                        ? "bg-emerald-500 text-zinc-950"
-                        : "text-zinc-400"
+                        ? "bg-white text-sky-700 shadow-sm"
+                        : "text-slate-600"
                     }`}
                   >
                     Female %DV
@@ -247,50 +355,77 @@ function SearchContent() {
                 </div>
               </div>
 
-              {/* Quantity Input */}
-              <div className="mt-6 rounded-xl border border-zinc-800 bg-zinc-950 p-4">
-                <label className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-                  Quantity Eaten (Grams)
-                </label>
-                <div className="mt-2 flex flex-wrap items-center gap-2">
+              {/* Smart Quantity & Unit Selector */}
+              <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    Quantity & Measure
+                  </label>
+                  <span className="text-xs font-medium text-slate-500">
+                    Total weight: <strong className="text-slate-800">{Math.round(equivalentGrams)}g</strong>
+                  </span>
+                </div>
+
+                <div className="mt-3 flex flex-wrap items-center gap-2">
                   <input
                     type="number"
-                    min={1}
+                    step="0.5"
+                    min={0.5}
                     max={5000}
-                    value={grams}
-                    onChange={(e) => setGrams(Math.max(0, Number(e.target.value)))}
-                    className="w-28 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm font-bold text-white focus:border-emerald-500 focus:outline-none"
+                    value={amount}
+                    onChange={(e) => setAmount(Math.max(0, Number(e.target.value)))}
+                    className="w-24 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-900 focus:border-emerald-500 focus:outline-none"
                   />
-                  {[50, 100, 150, 200, 250].map((preset) => (
-                    <button
-                      key={preset}
-                      onClick={() => setGrams(preset)}
-                      className={`rounded-lg px-3 py-2 text-xs font-medium ${
-                        grams === preset
-                          ? "bg-emerald-500 text-zinc-950"
-                          : "bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
-                      }`}
-                    >
-                      {preset}g
-                    </button>
-                  ))}
+
+                  <select
+                    value={unitId}
+                    onChange={(e) => {
+                      const nextId = e.target.value;
+                      setUnitId(nextId);
+                      const found = smartConfig.units.find((u) => u.id === nextId);
+                      if (found) setAmount(found.presets[0]);
+                    }}
+                    className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-emerald-500 focus:outline-none"
+                  >
+                    {smartConfig.units.map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.label}
+                      </option>
+                    ))}
+                  </select>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {activeUnit.presets.map((preset) => (
+                      <button
+                        key={preset}
+                        onClick={() => setAmount(preset)}
+                        className={`rounded-xl px-3 py-2 text-xs font-semibold transition ${
+                          amount === preset
+                            ? "bg-emerald-600 text-white shadow-sm"
+                            : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+                        }`}
+                      >
+                        {preset} {activeUnit.id}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
 
-              {/* Add to Daily Tracker Button */}
+              {/* Add to Daily Tracker */}
               <button
                 onClick={handleAddToTracker}
-                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-3 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400"
+                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-sky-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:brightness-105"
               >
                 {addedMsg ? (
                   <>
                     <Check className="h-4 w-4" />
-                    Added {grams}g to Daily Tracker!
+                    Added {amount} {activeUnit.id} to Daily Tracker!
                   </>
                 ) : (
                   <>
                     <Plus className="h-4 w-4" />
-                    Add {grams}g to Daily Tracker
+                    Add {amount} {activeUnit.id} to Daily Tracker
                   </>
                 )}
               </button>
@@ -304,11 +439,14 @@ function SearchContent() {
                   { label: "Fat", val: scale(selected.per100g.fat), unit: "g" },
                   { label: "Fiber", val: scale(selected.per100g.fiber), unit: "g" },
                 ].map((m) => (
-                  <div key={m.label} className="rounded-xl bg-zinc-950 p-3 text-center">
-                    <p className="text-xs text-zinc-400">{m.label}</p>
-                    <p className="mt-1 text-lg font-bold text-white">
+                  <div
+                    key={m.label}
+                    className="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-center"
+                  >
+                    <p className="text-xs font-medium text-slate-500">{m.label}</p>
+                    <p className="mt-1 text-lg font-extrabold text-slate-900">
                       {m.val}
-                      <span className="ml-0.5 text-xs font-normal text-zinc-400">
+                      <span className="ml-0.5 text-xs font-normal text-slate-500">
                         {m.unit}
                       </span>
                     </p>
@@ -317,8 +455,8 @@ function SearchContent() {
               </div>
 
               {/* Vitamins & Minerals */}
-              <h3 className="mt-6 text-sm font-semibold text-white">
-                Vitamins & Minerals (for {grams}g)
+              <h3 className="mt-6 text-sm font-bold text-slate-900">
+                Vitamins & Minerals (for {amount} {activeUnit.id})
               </h3>
               <div className="mt-3 space-y-3">
                 {[
@@ -335,14 +473,14 @@ function SearchContent() {
                   return (
                     <div key={v.name}>
                       <div className="flex justify-between text-xs">
-                        <span className="text-zinc-300">{v.name}</span>
-                        <span className="text-zinc-400">
+                        <span className="font-semibold text-slate-700">{v.name}</span>
+                        <span className="text-slate-500">
                           {scale(v.val)} {v.unit} ({percent}% DV)
                         </span>
                       </div>
-                      <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-zinc-800">
+                      <div className="mt-1 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
                         <div
-                          className="h-full rounded-full bg-emerald-500 transition-all"
+                          className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-sky-500 transition-all"
                           style={{ width: `${percent}%` }}
                         />
                       </div>
@@ -352,8 +490,8 @@ function SearchContent() {
               </div>
             </div>
           ) : (
-            <div className="flex h-full min-h-[300px] items-center justify-center rounded-2xl border border-dashed border-zinc-800 p-8 text-center text-sm text-zinc-500">
-              Select a food item from the left to open the live Quantity & Vitamin Calculator.
+            <div className="flex h-full min-h-[300px] items-center justify-center rounded-3xl border border-dashed border-slate-300 bg-white/60 p-8 text-center text-sm text-slate-500">
+              Select a food item from the left to calculate calories, protein, and vitamins in cups, ml, pieces, or grams.
             </div>
           )}
         </div>
@@ -364,7 +502,7 @@ function SearchContent() {
 
 export default function SearchPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-zinc-400">Loading search...</div>}>
+    <Suspense fallback={<div className="p-8 text-slate-500">Loading search...</div>}>
       <SearchContent />
     </Suspense>
   );
