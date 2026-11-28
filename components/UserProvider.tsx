@@ -18,6 +18,7 @@ interface UserContextType {
   user: any;
   isGuest: boolean;
   profile: UserProfile | null;
+  updateProfile: (newProfile: UserProfile) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -25,6 +26,7 @@ const UserContext = createContext<UserContextType>({
   user: null,
   isGuest: false,
   profile: null,
+  updateProfile: async () => {},
   signOut: async () => {},
 });
 
@@ -58,29 +60,40 @@ export default function UserProvider({ children }: { children: ReactNode }) {
         setIsGuest(false);
         await syncMealTrackerUser(sessionUser.id);
 
-        // Reload saved profile from Supabase
+        // 1. Check Supabase for existing saved profile
         const { data: savedProfile } = await supabase
           .from("user_profiles")
           .select("*")
           .eq("user_id", sessionUser.id)
-          .single();
+          .maybeSingle();
 
         if (savedProfile) {
-          setProfile({
-            gender: savedProfile.gender,
-            age: savedProfile.age,
-            height: savedProfile.height || undefined,
-            weight: savedProfile.weight || undefined,
-          });
-          pushNotification(
-            "Signed In",
-            `Welcome back! Your cloud progress is synced.`,
-            "profile"
-          );
+          const loaded: UserProfile = {
+            gender: savedProfile.gender || "female",
+            age: Number(savedProfile.age) || 18,
+            height: savedProfile.height ? Number(savedProfile.height) : undefined,
+            weight: savedProfile.weight ? Number(savedProfile.weight) : undefined,
+          };
+          setProfile(loaded);
+          if (typeof window !== "undefined") {
+            localStorage.setItem(`yt_profile_${sessionUser.id}`, JSON.stringify(loaded));
+          }
           setStep("ready");
-        } else {
-          setStep("onboarding");
+          return;
         }
+
+        // 2. Fallback: Check local storage so already-onboarded users are never asked again
+        if (typeof window !== "undefined") {
+          const cached = localStorage.getItem(`yt_profile_${sessionUser.id}`);
+          if (cached) {
+            setProfile(JSON.parse(cached));
+            setStep("ready");
+            return;
+          }
+        }
+
+        // First time logging in with this account
+        setStep("onboarding");
       } else {
         setStep("login");
       }
@@ -88,6 +101,36 @@ export default function UserProvider({ children }: { children: ReactNode }) {
 
     initAuth();
   }, []);
+
+  const persistProfile = async (newProfile: UserProfile, targetUser: any, guestMode: boolean) => {
+    setProfile(newProfile);
+
+    if (targetUser && !guestMode) {
+      if (typeof window !== "undefined") {
+        localStorage.setItem(`yt_profile_${targetUser.id}`, JSON.stringify(newProfile));
+      }
+      if (supabase) {
+        await supabase.from("user_profiles").upsert({
+          user_id: targetUser.id,
+          gender: newProfile.gender,
+          age: newProfile.age,
+          height: newProfile.height ?? null,
+          weight: newProfile.weight ?? null,
+        });
+      }
+    }
+  };
+
+  const updateProfile = async (newProfile: UserProfile) => {
+    await persistProfile(newProfile, user, isGuest);
+    pushNotification(
+      "Settings Updated",
+      `${newProfile.gender.toUpperCase()}, Age ${newProfile.age}${
+        newProfile.weight ? `, ${newProfile.weight}kg` : ""
+      }${newProfile.height ? `, ${newProfile.height}cm` : ""}`,
+      "profile"
+    );
+  };
 
   const handleGoogleLogin = async () => {
     if (!supabase) {
@@ -118,16 +161,7 @@ export default function UserProvider({ children }: { children: ReactNode }) {
     };
 
     setSaving(true);
-    if (user && !isGuest && supabase) {
-      await supabase.from("user_profiles").upsert({
-        user_id: user.id,
-        gender: newProfile.gender,
-        age: newProfile.age,
-        height: newProfile.height ?? null,
-        weight: newProfile.weight ?? null,
-      });
-    }
-    setProfile(newProfile);
+    await persistProfile(newProfile, user, isGuest);
     setSaving(false);
 
     pushNotification(
@@ -135,6 +169,25 @@ export default function UserProvider({ children }: { children: ReactNode }) {
       `${newProfile.gender.toUpperCase()}, Age ${newProfile.age}${
         isGuest ? " (Guest session)" : " — synced with Google"
       }`,
+      "profile"
+    );
+
+    setStep("ready");
+  };
+
+  const handleSkipOnboarding = async () => {
+    const defaultProfile: UserProfile = {
+      gender: "female",
+      age: 18,
+    };
+
+    setSaving(true);
+    await persistProfile(defaultProfile, user, isGuest);
+    setSaving(false);
+
+    pushNotification(
+      "Skipped Setup",
+      "You can change your gender, age, height, and weight anytime in Settings.",
       "profile"
     );
 
@@ -204,7 +257,7 @@ export default function UserProvider({ children }: { children: ReactNode }) {
     );
   }
 
-  // 3. Profile Onboarding Screen
+  // 3. First-Time Profile Onboarding Screen
   if (step === "onboarding") {
     return (
       <div className="flex min-h-screen items-center justify-center px-4 py-10">
@@ -219,7 +272,7 @@ export default function UserProvider({ children }: { children: ReactNode }) {
                 Tell us about you
               </h2>
               <p className="text-xs text-slate-500">
-                {isGuest ? "Guest Mode (not saved)" : "Saved to your Google account"}
+                {isGuest ? "Guest Mode (not saved)" : "Asked only once — saved to your account"}
               </p>
             </div>
           </div>
@@ -294,20 +347,35 @@ export default function UserProvider({ children }: { children: ReactNode }) {
             </div>
           </div>
 
-          <button
-            type="submit"
-            disabled={saving}
-            className="mt-6 w-full rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 py-3.5 text-sm font-bold text-white shadow-md transition hover:brightness-105"
-          >
-            {saving ? "Saving..." : "Continue to YUMMY TUMMY →"}
-          </button>
+          <div className="mt-6 space-y-2.5">
+            <button
+              type="submit"
+              disabled={saving}
+              className="w-full rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 py-3.5 text-sm font-bold text-white shadow-md transition hover:brightness-105"
+            >
+              {saving ? "Saving..." : "Continue to YUMMY TUMMY →"}
+            </button>
+
+            <button
+              type="button"
+              disabled={saving}
+              onClick={handleSkipOnboarding}
+              className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-100"
+            >
+              Skip for now
+            </button>
+          </div>
+
+          <p className="mt-3 text-center text-xs text-slate-400">
+            You can change these anytime later in Settings.
+          </p>
         </form>
       </div>
     );
   }
 
   return (
-    <UserContext.Provider value={{ user, isGuest, profile, signOut }}>
+    <UserContext.Provider value={{ user, isGuest, profile, updateProfile, signOut }}>
       {children}
     </UserContext.Provider>
   );
