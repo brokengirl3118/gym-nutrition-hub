@@ -18,14 +18,14 @@ export default function PageBackground() {
   const bgImage = PAGE_BACKGROUNDS[pathname] || PAGE_BACKGROUNDS["/"];
 
   return (
-    <div className="pointer-events-none fixed inset-0 -z-10 bg-slate-50">
-      {/* Page-specific background image */}
+    <div className="pointer-events-none fixed inset-0 -z-10">
       <div
         className="absolute inset-0 bg-cover bg-center bg-no-repeat transition-all duration-500"
-        style={{ backgroundImage: `url('${bgImage}')` }}
+        style={{
+          backgroundImage: `url('${bgImage}')`,
+          filter: "saturate(1.22) contrast(1.08)",
+        }}
       />
-      {/* Soft white glass overlay so text & cards stay easy to read */}
-      <div className="absolute inset-0 bg-white/65 backdrop-blur-[1px]" />
     </div>
   );
 }
