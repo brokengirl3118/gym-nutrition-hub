@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { UtensilsCrossed, ArrowUpRight, Sparkles, Clock } from "lucide-react";
+import { UtensilsCrossed, ArrowUpRight, Clock } from "lucide-react";
 
 interface DietItem {
   name: string;
