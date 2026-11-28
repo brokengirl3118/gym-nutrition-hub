@@ -334,7 +334,7 @@ export default function DailyDietPage() {
       {/* Header */}
       <section className="rounded-3xl border border-slate-200 bg-white/95 p-6 shadow-sm md:p-8">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-pink-50 px-3 py-1 text-xs font-semibold text-pink-600 ring-1 ring-pink-200">
-          <Sparkles className="h-3.5 w-3.5" />
+         
           Complete Gym Nutrition Blueprint
         </span>
         <h1 className="mt-3 flex items-center gap-2.5 text-2xl font-extrabold text-slate-900 md:text-4xl">

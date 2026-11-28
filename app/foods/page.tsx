@@ -2,7 +2,7 @@
 
 import { useState, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { Search, Loader2, Utensils, Plus, Check, Flame } from "lucide-react";
+import { Search, Loader2, Utensils, Plus, Check, Flame, ChevronDown } from "lucide-react";
 import { addLoggedFood } from "@/lib/mealTracker";
 import { useUser } from "@/components/UserProvider";
 
@@ -65,10 +65,13 @@ function FoodsContent() {
   const [query, setQuery] = useState(searchParams.get("q") || "");
   const [activeCat, setActiveCat] = useState("dairies");
   const [foods, setFoods] = useState<any[]>([]);
+  const [totalAvailable, setTotalAvailable] = useState<number>(0);
+  const [page, setPage] = useState<number>(1);
   const [selected, setSelected] = useState<any | null>(null);
   const [unitId, setUnitId] = useState("g");
   const [amount, setAmount] = useState(100);
   const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [addedMsg, setAddedMsg] = useState(false);
 
   const gender = profile?.gender || "female";
@@ -81,28 +84,33 @@ function FoodsContent() {
     setAmount(smart.defaultAmount);
   };
 
-  // Auto-search as you type OR load selected category
+  // Load Page 1 whenever query or active category changes
   useEffect(() => {
     const controller = new AbortController();
     const trimmed = query.trim();
 
     const timer = setTimeout(async () => {
       setLoading(true);
+      setPage(1);
       try {
         const url =
           trimmed.length >= 2
-            ? `/api/foods?q=${encodeURIComponent(trimmed)}`
+            ? `/api/foods?q=${encodeURIComponent(trimmed)}&page=1`
             : `/api/foods?category=${encodeURIComponent(activeCat)}&page=1`;
 
         const res = await fetch(url, { signal: controller.signal });
         const data = await res.json();
         const list = data.foods || [];
         setFoods(list);
+        setTotalAvailable(Number(data.totalAvailable || list.length));
         if (list.length > 0 && trimmed.length >= 2) {
           selectFood(list[0]);
         }
       } catch (err: any) {
-        if (err.name !== "AbortError") setFoods([]);
+        if (err.name !== "AbortError") {
+          setFoods([]);
+          setTotalAvailable(0);
+        }
       } finally {
         setLoading(false);
       }
@@ -113,6 +121,32 @@ function FoodsContent() {
       controller.abort();
     };
   }, [query, activeCat]);
+
+  // Load More button handler (appends next page of foods)
+  const handleLoadMore = async () => {
+    const nextPage = page + 1;
+    const trimmed = query.trim();
+    setLoadingMore(true);
+    try {
+      const url =
+        trimmed.length >= 2
+          ? `/api/foods?q=${encodeURIComponent(trimmed)}&page=${nextPage}`
+          : `/api/foods?category=${encodeURIComponent(activeCat)}&page=${nextPage}`;
+
+      const res = await fetch(url);
+      const data = await res.json();
+      const incoming = data.foods || [];
+
+      setFoods((prev) => {
+        const existingIds = new Set(prev.map((f) => f.id));
+        const uniqueNew = incoming.filter((f: any) => !existingIds.has(f.id));
+        return [...prev, ...uniqueNew];
+      });
+      setPage(nextPage);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const smartConfig = selected ? getSmartUnits(selected.name) : null;
   const activeUnit = smartConfig?.units.find((u) => u.id === unitId) || smartConfig?.units[0];
@@ -151,10 +185,22 @@ function FoodsContent() {
     <main className="mx-auto max-w-7xl px-4 py-8">
       {/* Search + Categories Header */}
       <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h1 className="text-2xl font-extrabold text-slate-900 md:text-3xl">Foods</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Start typing to search any food automatically, or browse by category below.
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h1 className="text-2xl font-extrabold text-slate-900 md:text-3xl">Foods</h1>
+            <p className="mt-1 text-sm text-slate-600">
+              Start typing to search automatically, or browse by category below.
+            </p>
+          </div>
+
+          {/* Live Total Foods Counter */}
+          {!loading && (
+            <div className="rounded-2xl border border-pink-200 bg-pink-50 px-4 py-2 text-xs font-bold text-pink-700">
+              Showing {foods.length} of{" "}
+              {totalAvailable > 0 ? totalAvailable.toLocaleString() : foods.length} total foods
+            </div>
+          )}
+        </div>
 
         <div className="relative mt-4">
           <Search className="absolute left-4 top-3.5 h-5 w-5 text-slate-400" />
@@ -168,7 +214,7 @@ function FoodsContent() {
           {loading && <Loader2 className="absolute right-4 top-3.5 h-5 w-5 animate-spin text-pink-500" />}
         </div>
 
-        {/* Categories Only (No Countries) */}
+        {/* Categories */}
         <div className="mt-4 flex flex-wrap gap-2">
           {CATEGORIES.map((cat) => (
             <button
@@ -190,41 +236,65 @@ function FoodsContent() {
       </section>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-12">
-        {/* Left: Food Cards */}
-        <div className="grid gap-3 sm:grid-cols-2 lg:col-span-6 lg:grid-cols-2">
-          {foods.map((food) => {
-            const isSelected = selected?.id === food.id;
-            return (
-              <button
-                key={food.id}
-                onClick={() => selectFood(food)}
-                className={`overflow-hidden rounded-2xl border text-left transition ${
-                  isSelected
-                    ? "border-pink-500 bg-pink-50/50 shadow-md"
-                    : "border-slate-200 bg-white hover:border-pink-300"
-                }`}
-              >
-                <div className="flex h-32 w-full items-center justify-center overflow-hidden bg-slate-100">
-                  {food.image ? (
-                    <img src={food.image} alt={food.name} className="h-full w-full object-cover" />
-                  ) : (
-                    <Utensils className="h-6 w-6 text-slate-400" />
-                  )}
-                </div>
-                <div className="p-3">
-                  <p className="line-clamp-1 text-sm font-bold text-slate-900">{food.name}</p>
-                  <p className="mt-1 flex items-center justify-between text-xs">
-                    <span className="flex items-center gap-1 text-amber-600">
-                      <Flame className="h-3 w-3" /> {Number(food.per100g?.calories || 0).toFixed(0)} kcal
-                    </span>
-                    <span className="font-bold text-emerald-600">
-                      {Number(food.per100g?.protein || 0).toFixed(1)}g P
-                    </span>
-                  </p>
-                </div>
-              </button>
-            );
-          })}
+        {/* Left: Food Cards + Load More Button at Bottom */}
+        <div className="space-y-5 lg:col-span-6">
+          <div className="grid gap-3 sm:grid-cols-2">
+            {foods.map((food) => {
+              const isSelected = selected?.id === food.id;
+              return (
+                <button
+                  key={food.id}
+                  onClick={() => selectFood(food)}
+                  className={`overflow-hidden rounded-2xl border text-left transition ${
+                    isSelected
+                      ? "border-pink-500 bg-pink-50/50 shadow-md"
+                      : "border-slate-200 bg-white hover:border-pink-300"
+                  }`}
+                >
+                  <div className="flex h-32 w-full items-center justify-center overflow-hidden bg-slate-100">
+                    {food.image ? (
+                      <img src={food.image} alt={food.name} className="h-full w-full object-cover" />
+                    ) : (
+                      <Utensils className="h-6 w-6 text-slate-400" />
+                    )}
+                  </div>
+                  <div className="p-3">
+                    <p className="line-clamp-1 text-sm font-bold text-slate-900">{food.name}</p>
+                    <p className="mt-1 flex items-center justify-between text-xs">
+                      <span className="flex items-center gap-1 text-amber-600">
+                        <Flame className="h-3 w-3" /> {Number(food.per100g?.calories || 0).toFixed(0)} kcal
+                      </span>
+                      <span className="font-bold text-emerald-600">
+                        {Number(food.per100g?.protein || 0).toFixed(1)}g P
+                      </span>
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Load More Foods Button at Bottom */}
+          {foods.length > 0 && (
+            <button
+              type="button"
+              onClick={handleLoadMore}
+              disabled={loadingMore}
+              className="flex w-full items-center justify-center gap-2 rounded-2xl border border-pink-200 bg-white py-3.5 text-sm font-bold text-pink-600 shadow-sm transition hover:bg-pink-50 disabled:opacity-50"
+            >
+              {loadingMore ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Loading more foods...
+                </>
+              ) : (
+                <>
+                  <ChevronDown className="h-4 w-4" />
+                  Load More Foods
+                </>
+              )}
+            </button>
+          )}
         </div>
 
         {/* Right: Smart Unit & Vitamin Calculator */}

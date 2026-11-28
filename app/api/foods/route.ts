@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 
-// Map our country filter IDs to TheMealDB Area names
 const MEALDB_AREAS: Record<string, string> = {
   india: "Indian",
   "united-states": "American",
@@ -11,10 +10,8 @@ const MEALDB_AREAS: Record<string, string> = {
   mexico: "Mexican",
 };
 
-// Fetch genuine, clear HD food photos from Wikipedia (100% free, no API key)
 async function fetchGenuineFoodImage(foodName: string): Promise<string | null> {
   try {
-    // Clean USDA names like "Chicken, broilers or fryers, breast, raw" -> "Chicken breast"
     const cleanName = foodName
       .split(",")
       .slice(0, 2)
@@ -51,16 +48,15 @@ export async function GET(request: Request) {
   const page = Math.max(1, Number(searchParams.get("page") || "1"));
 
   if (!query && !country && !category) {
-    return NextResponse.json({ foods: [], page });
+    return NextResponse.json({ foods: [], page, totalAvailable: 0 });
   }
 
   const usdaKey = process.env.USDA_API_KEY || "DEMO_KEY";
 
-  // 1. Open Food Facts URL (Global packaged foods with HD images)
   const offParams = new URLSearchParams({
     action: "process",
     json: "1",
-    page_size: "10",
+    page_size: "12",
     page: String(page),
   });
 
@@ -82,7 +78,6 @@ export async function GET(request: Request) {
     offParams.set(`tag_${tagIndex}`, category);
   }
 
-  // 2. TheMealDB URL (World cooked dishes with genuine HD photos)
   const mealArea = MEALDB_AREAS[country];
   const mealDbUrl = query
     ? `https://www.themealdb.com/api/json/v1/1/search.php?s=${encodeURIComponent(query)}`
@@ -95,9 +90,9 @@ export async function GET(request: Request) {
   try {
     const [offRes, mealRes, usdaRes] = await Promise.allSettled([
       fetch(`https://world.openfoodfacts.org/cgi/search.pl?${offParams.toString()}`, {
-        headers: { "User-Agent": "NutriWorldGym/3.0 (contact@example.com)" },
+        headers: { "User-Agent": "YummyTummy/1.0 (contact@example.com)" },
       }),
-      fetch(mealDbUrl),
+      page === 1 ? fetch(mealDbUrl) : Promise.resolve(null),
       fetch(
         `https://api.nal.usda.gov/fdc/v1/foods/search?api_key=${usdaKey}&query=${encodeURIComponent(
           usdaQuery
@@ -106,13 +101,16 @@ export async function GET(request: Request) {
     ]);
 
     const foods: any[] = [];
+    let totalAvailable = 0;
 
-    // --- SOURCE A: Open Food Facts (Full HD Product Photos) ---
-    if (offRes.status === "fulfilled" && offRes.value.ok) {
+    // 1. Open Food Facts
+    if (offRes.status === "fulfilled" && offRes.value && offRes.value.ok) {
       const offData = await offRes.value.json();
+      totalAvailable += Number(offData.count || 0);
+
       for (const item of offData.products || []) {
         const hdImage = item.image_front_url || item.image_url;
-        if (!item.product_name || !hdImage) continue; // Only keep items with genuine HD images
+        if (!item.product_name || !hdImage) continue;
         const n = item.nutriments || {};
         foods.push({
           id: `off-${item.code}`,
@@ -139,10 +137,12 @@ export async function GET(request: Request) {
       }
     }
 
-    // --- SOURCE B: TheMealDB (World Cooked Dishes with Genuine HD Photos) ---
-    if (mealRes.status === "fulfilled" && mealRes.value.ok) {
+    // 2. TheMealDB (only on page 1)
+    if (mealRes.status === "fulfilled" && mealRes.value && mealRes.value.ok) {
       const mealData = await mealRes.value.json();
       const meals = (mealData.meals || []).slice(0, 6);
+      totalAvailable += meals.length;
+
       for (const meal of meals) {
         if (!meal.strMeal || !meal.strMealThumb) continue;
         foods.push({
@@ -150,7 +150,7 @@ export async function GET(request: Request) {
           source: "World Dish",
           name: meal.strMeal,
           brand: meal.strArea ? `${meal.strArea} Cuisine` : "World Cuisine",
-          image: meal.strMealThumb, // Genuine HD dish photo
+          image: meal.strMealThumb,
           per100g: {
             calories: 185,
             protein: 14,
@@ -170,12 +170,12 @@ export async function GET(request: Request) {
       }
     }
 
-    // --- SOURCE C: USDA Whole Foods + Genuine Wikipedia HD Photos ---
-    if (usdaRes.status === "fulfilled" && usdaRes.value.ok) {
+    // 3. USDA + Wikipedia HD Images
+    if (usdaRes.status === "fulfilled" && usdaRes.value && usdaRes.value.ok) {
       const usdaData = await usdaRes.value.json();
+      totalAvailable += Number(usdaData.totalHits || 0);
       const usdaItems = usdaData.foods || [];
 
-      // Fetch genuine HD photos for all USDA foods in parallel
       const resolvedUsda = await Promise.all(
         usdaItems.map(async (item: any) => {
           const getNutrient = (namePart: string) => {
@@ -186,7 +186,7 @@ export async function GET(request: Request) {
           };
 
           const wikiImage = await fetchGenuineFoodImage(item.description || "");
-          if (!wikiImage) return null; // Skip items without a genuine HD image
+          if (!wikiImage) return null;
 
           return {
             id: `usda-${item.fdcId}`,
@@ -218,7 +218,7 @@ export async function GET(request: Request) {
       }
     }
 
-    return NextResponse.json({ foods, page });
+    return NextResponse.json({ foods, page, totalAvailable });
   } catch {
     return NextResponse.json(
       { error: "Failed to fetch global food data" },
