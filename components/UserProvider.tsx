@@ -3,6 +3,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { supabase } from "@/lib/supabase";
 import { syncMealTrackerUser } from "@/lib/mealTracker";
+import { pushNotification } from "@/lib/notifications";
 import CatLogo from "./CatLogo";
 import { Loader2, LogIn, UserRound } from "lucide-react";
 
@@ -71,6 +72,11 @@ export default function UserProvider({ children }: { children: ReactNode }) {
             height: savedProfile.height || undefined,
             weight: savedProfile.weight || undefined,
           });
+          pushNotification(
+            "Signed In",
+            `Welcome back! Your cloud progress is synced.`,
+            "profile"
+          );
           setStep("ready");
         } else {
           setStep("onboarding");
@@ -97,7 +103,7 @@ export default function UserProvider({ children }: { children: ReactNode }) {
   const handleGuestContinue = async () => {
     setUser(null);
     setIsGuest(true);
-    await syncMealTrackerUser(null); // Guest mode saves nothing
+    await syncMealTrackerUser(null);
     setStep("onboarding");
   };
 
@@ -123,6 +129,15 @@ export default function UserProvider({ children }: { children: ReactNode }) {
     }
     setProfile(newProfile);
     setSaving(false);
+
+    pushNotification(
+      "Profile Saved",
+      `${newProfile.gender.toUpperCase()}, Age ${newProfile.age}${
+        isGuest ? " (Guest session)" : " — synced with Google"
+      }`,
+      "profile"
+    );
+
     setStep("ready");
   };
 

@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import { pushNotification } from "./notifications";
 
 export interface LoggedFood {
   logId: string;
@@ -74,6 +75,12 @@ export function addLoggedFood(
   memoryFoods = [newItem, ...memoryFoods];
   notifyUpdate();
 
+  pushNotification(
+    "Food Added to Tracker",
+    `${newItem.name} (${Math.round(newItem.nutrients.calories)} kcal, ${newItem.nutrients.protein.toFixed(1)}g protein)`,
+    "meal"
+  );
+
   // Save to Supabase ONLY when logged in with Google (Guest mode saves nothing)
   if (activeUserId && supabase) {
     supabase
@@ -96,6 +103,12 @@ export function removeLoggedFood(logId: string): LoggedFood[] {
   memoryFoods = memoryFoods.filter((item) => item.logId !== logId);
   notifyUpdate();
 
+  pushNotification(
+    "Food Removed",
+    "An item was removed from your daily tracker.",
+    "meal"
+  );
+
   if (activeUserId && supabase) {
     supabase
       .from("user_meals")
@@ -111,6 +124,12 @@ export function removeLoggedFood(logId: string): LoggedFood[] {
 export function clearLoggedFoods(): void {
   memoryFoods = [];
   notifyUpdate();
+
+  pushNotification(
+    "Tracker Cleared",
+    "All logged foods for today were cleared.",
+    "meal"
+  );
 
   if (activeUserId && supabase) {
     supabase.from("user_meals").delete().eq("user_id", activeUserId).then();

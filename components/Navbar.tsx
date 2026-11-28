@@ -17,6 +17,7 @@ import {
 import { getLoggedFoods } from "@/lib/mealTracker";
 import { useUser } from "./UserProvider";
 import CatLogo from "./CatLogo";
+import NotificationBell from "./NotificationBell";
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -76,6 +77,8 @@ export default function Navbar() {
               </Link>
             );
           })}
+
+          <NotificationBell />
 
           <button
             onClick={signOut}
