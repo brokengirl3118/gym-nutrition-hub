@@ -52,6 +52,7 @@ export default function Navbar() {
           </span>
         </Link>
 
+        {/* Scrollable Nav Links */}
         <div className="flex items-center gap-1 overflow-x-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -77,13 +78,15 @@ export default function Navbar() {
               </Link>
             );
           })}
+        </div>
 
+        {/* Fixed Right Controls (Outside overflow-x-auto so Bell Dropdown Opens Freely) */}
+        <div className="flex shrink-0 items-center gap-1.5">
           <NotificationBell />
-
           <button
             onClick={signOut}
             title={user ? "Sign Out" : "Exit Guest"}
-            className="ml-1 flex items-center gap-1 rounded-xl border border-slate-200 px-2.5 py-2 text-xs font-semibold text-slate-600 hover:bg-rose-50 hover:text-rose-600"
+            className="flex items-center gap-1 rounded-xl border border-slate-200 px-2.5 py-2 text-xs font-semibold text-slate-600 hover:bg-rose-50 hover:text-rose-600"
           >
             <LogOut className="h-4 w-4" />
           </button>

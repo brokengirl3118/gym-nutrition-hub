@@ -100,3 +100,20 @@ main .text-zinc-300 {
 .animate-cat-bounce { animation: cat-bounce 2.4s ease-in-out infinite; }
 .animate-heart-float { animation: heart-float 1.8s ease-in-out infinite; }
 .animate-ear-wiggle { animation: ear-wiggle 3.2s ease-in-out infinite; }
+@keyframes flower-burst {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.4) rotate(0deg);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.2) rotate(var(--rot));
+  }
+}
+
+.animate-flower-burst {
+  animation: flower-burst 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
