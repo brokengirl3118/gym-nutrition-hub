@@ -7,32 +7,32 @@ import { Search, ArrowRight, Flame } from "lucide-react";
 
 const QUICK_PICKS = [
   {
-    name: "Chicken Breast",
-    query: "chicken breast",
-    image: "https://images.unsplash.com/photo-1604503468506-a8da13d82791?w=500&q=80",
-    calories: 165,
-    protein: 31,
-  },
-  {
-    name: "Boiled Eggs",
-    query: "boiled egg",
-    image: "https://images.unsplash.com/photo-1582722872445-44dc5f7e3c8f?w=500&q=80",
-    calories: 155,
-    protein: 13,
-  },
-  {
-    name: "Paneer",
-    query: "paneer",
-    image: "https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=500&q=80",
-    calories: 265,
-    protein: 18,
-  },
-  {
-    name: "Milk",
+    name: "Fresh Milk",
     query: "milk",
     image: "https://images.unsplash.com/photo-1550583724-b2692b85b150?w=500&q=80",
     calories: 61,
     protein: 3.2,
+  },
+  {
+    name: "Fresh Spinach",
+    query: "spinach",
+    image: "https://images.unsplash.com/photo-1576045057995-568f588f82fb?w=500&q=80",
+    calories: 23,
+    protein: 2.9,
+  },
+  {
+    name: "Green Broccoli",
+    query: "broccoli",
+    image: "https://images.unsplash.com/photo-1540420773420-3366772f4999?w=500&q=80",
+    calories: 34,
+    protein: 2.8,
+  },
+  {
+    name: "Fresh Carrots",
+    query: "carrot",
+    image: "https://images.unsplash.com/photo-1598170845058-32b9d6a5da37?w=500&q=80",
+    calories: 41,
+    protein: 0.9,
   },
 ];
 
@@ -49,8 +49,7 @@ export default function HomePage() {
   return (
     <main className="mx-auto max-w-6xl px-4 py-10">
       <section className="rounded-3xl border border-pink-100 bg-white/95 p-6 shadow-sm md:p-10">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-pink-50 px-3 py-1 text-xs font-semibold text-pink-600 ring-1 ring-pink-200">
-          
+        <span className="inline-flex items-center rounded-full bg-pink-50 px-3 py-1 text-xs font-semibold text-pink-600 ring-1 ring-pink-200">
           Welcome to YUMMY TUMMY
         </span>
         <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-slate-900 md:text-5xl">
@@ -70,7 +69,7 @@ export default function HomePage() {
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search milk, egg, banana, paneer, oats..."
+              placeholder="Search milk, spinach, broccoli, carrots, oats..."
               className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm text-slate-900 placeholder-slate-400 focus:border-pink-400 focus:bg-white focus:outline-none"
             />
           </div>
@@ -85,7 +84,7 @@ export default function HomePage() {
 
       <section className="mt-10">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-slate-900">Popular Staples</h2>
+          <h2 className="text-lg font-bold text-slate-900">Milk & Fresh Vegetables</h2>
           <Link
             href="/foods"
             className="inline-flex items-center gap-1 text-sm font-semibold text-pink-600 hover:text-pink-700"

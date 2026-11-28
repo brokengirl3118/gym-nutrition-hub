@@ -13,7 +13,7 @@ interface FlowerParticle {
   size: number;
 }
 
-const FLOWERS = ["🌸", "🌺", "🌷", "🌼", "💮", "💐", "🌹"];
+const FLOWERS = ["🌸", "🌸", "🌸", "🌸", "🌸", "🌸", "🌸"];
 
 export default function ClickFlowers() {
   const [particles, setParticles] = useState<FlowerParticle[]>([]);
