@@ -43,7 +43,6 @@ export default function Navbar() {
     return () => window.removeEventListener("meal-tracker-updated", updateCount);
   }, []);
 
-  // Sync current profile values whenever Settings modal opens
   const openSettings = () => {
     setGender(profile?.gender || "female");
     setAge(String(profile?.age || 18));
@@ -80,31 +79,33 @@ export default function Navbar() {
 
   return (
     <>
-      <nav className="sticky top-0 z-50 border-b border-pink-100 bg-white/95 shadow-sm backdrop-blur-md">
+      <nav className="sticky top-0 z-50 border-b border-pink-900 bg-pink-800 shadow-md">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-5">
           {/* Logo */}
           <Link href="/" className="order-1 flex shrink-0 items-center gap-2">
             <CatLogo size={38} />
-            <span className="bg-gradient-to-r from-pink-500 to-rose-500 bg-clip-text text-base font-black tracking-tight text-transparent sm:text-lg">
+            <span className="text-base font-black tracking-tight text-white sm:text-lg">
               YUMMY TUMMY
             </span>
           </Link>
 
           {/* Right Controls (Notification Bell + Settings Gear) */}
           <div className="order-2 flex shrink-0 items-center gap-1.5 xl:order-3">
-            <NotificationBell />
+            <div className="rounded-xl bg-white">
+              <NotificationBell />
+            </div>
             <button
               type="button"
               onClick={openSettings}
               title="Settings"
-              className="flex items-center justify-center rounded-xl border border-slate-200 p-2 text-slate-600 transition hover:bg-pink-50 hover:text-pink-600"
+              className="flex items-center justify-center rounded-xl border border-pink-600 bg-pink-700 p-2 text-white transition hover:bg-pink-600"
             >
               <Settings className="h-4 w-4" />
             </button>
           </div>
 
           {/* Full-Name Wrapped Navigation Buttons */}
-          <div className="order-3 flex w-full flex-wrap items-center justify-center gap-1.5 border-t border-pink-100 pt-2.5 xl:order-2 xl:w-auto xl:border-t-0 xl:pt-0">
+          <div className="order-3 flex w-full flex-wrap items-center justify-center gap-1.5 border-t border-pink-700 pt-2.5 xl:order-2 xl:w-auto xl:border-t-0 xl:pt-0">
             {navItems.map((item) => {
               const Icon = item.icon;
               const active = pathname === item.href;
@@ -114,14 +115,20 @@ export default function Navbar() {
                   href={item.href}
                   className={`relative flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition sm:py-2 ${
                     active
-                      ? "bg-pink-50 text-pink-600 ring-1 ring-pink-200"
-                      : "border border-slate-100 bg-slate-50/70 text-slate-700 hover:bg-slate-100 hover:text-slate-900 xl:border-transparent xl:bg-transparent"
+                      ? "bg-white text-pink-800 shadow-sm"
+                      : "border border-pink-700 bg-pink-900/40 text-pink-100 hover:bg-pink-700 hover:text-white xl:border-transparent xl:bg-transparent"
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
                   <span>{item.name}</span>
                   {item.showBadge && trackerCount > 0 && (
-                    <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-pink-500 px-1 text-[10px] font-bold text-white">
+                    <span
+                      className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold ${
+                        active
+                          ? "bg-pink-700 text-white"
+                          : "bg-white text-pink-800"
+                      }`}
+                    >
                       {trackerCount}
                     </span>
                   )}
@@ -132,18 +139,22 @@ export default function Navbar() {
         </div>
       </nav>
 
-      {/* Settings Modal (Rendered outside <nav> so it centers cleanly on screen) */}
+      {/* Settings Modal */}
       {settingsOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/40 px-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-3xl border border-pink-200 bg-white p-6 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <div>
                 <h2 className="flex items-center gap-2 text-lg font-extrabold text-slate-900">
-                  <Settings className="h-5 w-5 text-pink-500" />
+                  <Settings className="h-5 w-5 text-pink-600" />
                   Settings
                 </h2>
                 <p className="text-xs text-slate-500">
-                  {user?.email ? `Signed in as ${user.email}` : isGuest ? "Guest Mode (not saved)" : "Profile Settings"}
+                  {user?.email
+                    ? `Signed in as ${user.email}`
+                    : isGuest
+                    ? "Guest Mode (not saved)"
+                    : "Profile Settings"}
                 </p>
               </div>
               <button
@@ -168,7 +179,7 @@ export default function Navbar() {
                       onClick={() => setGender(g)}
                       className={`rounded-xl py-2.5 text-sm font-bold capitalize transition ${
                         gender === g
-                          ? "bg-pink-500 text-white shadow-sm"
+                          ? "bg-pink-700 text-white shadow-sm"
                           : "border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
                       }`}
                     >
@@ -187,7 +198,7 @@ export default function Navbar() {
                     max={100}
                     value={age}
                     onChange={(e) => setAge(e.target.value)}
-                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-900 focus:border-pink-400 focus:bg-white focus:outline-none"
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-900 focus:border-pink-500 focus:bg-white focus:outline-none"
                   />
                 </div>
                 <div>
@@ -199,7 +210,7 @@ export default function Navbar() {
                     placeholder="Optional"
                     value={height}
                     onChange={(e) => setHeight(e.target.value)}
-                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-900 focus:border-pink-400 focus:bg-white focus:outline-none"
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-900 focus:border-pink-500 focus:bg-white focus:outline-none"
                   />
                 </div>
                 <div>
@@ -211,7 +222,7 @@ export default function Navbar() {
                     placeholder="Optional"
                     value={weight}
                     onChange={(e) => setWeight(e.target.value)}
-                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-900 focus:border-pink-400 focus:bg-white focus:outline-none"
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-900 focus:border-pink-500 focus:bg-white focus:outline-none"
                   />
                 </div>
               </div>
@@ -219,7 +230,7 @@ export default function Navbar() {
               <button
                 type="submit"
                 disabled={saving}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 py-3 text-sm font-bold text-white shadow-sm transition hover:brightness-105"
+                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-pink-700 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-pink-800"
               >
                 {savedMsg ? (
                   <>

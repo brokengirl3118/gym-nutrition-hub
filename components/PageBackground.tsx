@@ -23,7 +23,7 @@ export default function PageBackground() {
         className="absolute inset-0 bg-cover bg-center bg-no-repeat transition-all duration-500"
         style={{
           backgroundImage: `url('${bgImage}')`,
-          filter: "saturate(1.22) contrast(1.08)",
+          filter: "saturate(1.22) contrast(0.4)",
         }}
       />
     </div>
