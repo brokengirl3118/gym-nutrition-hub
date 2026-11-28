@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
+import UserProvider from "@/components/UserProvider";
 
 export const metadata: Metadata = {
-  title: "NutriWorld Gym | Global Food & Vitamin Tracker",
+  title: "YUMMY TUMMY",
   description:
-    "Search world foods, calculate calories, protein, and vitamins by grams, and track your daily gym nutrition.",
+    "YUMMY TUMMY — Global food nutrition, calories, protein, and vitamins tracker.",
 };
 
 export default function RootLayout({
@@ -15,9 +16,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-zinc-950 text-zinc-100 antialiased">
-        <Navbar />
-        {children}
+      <body className="min-h-screen bg-slate-50 text-slate-900 antialiased">
+        <UserProvider>
+          <Navbar />
+          {children}
+        </UserProvider>
       </body>
     </html>
   );

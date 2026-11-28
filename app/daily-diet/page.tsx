@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
-import { UtensilsCrossed, ArrowUpRight, Sparkles } from "lucide-react";
+import { UtensilsCrossed, ArrowUpRight, Sparkles, Clock } from "lucide-react";
 
 interface DietItem {
   name: string;
@@ -25,11 +25,50 @@ interface DietCategory {
   groups: SubGroup[];
 }
 
+const AUTO_TIMED_PLAN = [
+  {
+    slot: "Morning (7–9 AM)",
+    hours: [5, 10],
+    meal: "Oats (Oatmeal) + Whole Eggs or Paneer + Banana + Black Coffee / Green Tea",
+  },
+  {
+    slot: "Mid-Morning (10:30–12 PM)",
+    hours: [10, 12],
+    meal: "Greek Yogurt or Curd (Dahi) + Almonds, Walnuts & Apple / Blueberries",
+  },
+  {
+    slot: "Lunch (1–3 PM)",
+    hours: [12, 16],
+    meal: "Chicken Breast / Soya Chunks / Dal + Brown or Basmati Rice / Multigrain Roti + Spinach & Broccoli + Buttermilk",
+  },
+  {
+    slot: "Pre-Workout (4–6 PM)",
+    hours: [16, 18],
+    meal: "Banana or Sweet Potato + Black Coffee + Low-Fiber Energy Bar",
+  },
+  {
+    slot: "Post-Workout (6–8 PM)",
+    hours: [18, 20],
+    meal: "Whey Protein Shake or Egg Whites + White Rice / Roasted Chana + Water",
+  },
+  {
+    slot: "Dinner (8–10 PM)",
+    hours: [20, 22],
+    meal: "Salmon / Tofu / Paneer + Quinoa or Whole-Wheat Roti + Bell Peppers & Cucumber Salad",
+  },
+  {
+    slot: "Before Bed (10 PM+)",
+    hours: [22, 24],
+    meal: "Casein Protein Shake or Cottage Cheese / Low-Fat Milk for overnight recovery",
+  },
+];
+
 const DAILY_DIET_DATA: DietCategory[] = [
   {
     id: "proteins",
     title: "Lean Proteins",
-    subtitle: "Essential amino acids for muscle repair, strength, and lean mass growth.",
+    subtitle:
+      "Essential amino acids for muscle repair, strength, and lean mass growth.",
     badgeColor: "bg-emerald-50 text-emerald-700 ring-emerald-200",
     groups: [
       {
@@ -85,7 +124,8 @@ const DAILY_DIET_DATA: DietCategory[] = [
   {
     id: "carbs",
     title: "Carbohydrates (Energy)",
-    subtitle: "Complex and fast-digesting glycogen fuel to power heavy gym sessions.",
+    subtitle:
+      "Complex and fast-digesting glycogen fuel to power heavy gym sessions.",
     badgeColor: "bg-amber-50 text-amber-700 ring-amber-200",
     groups: [
       {
@@ -116,7 +156,8 @@ const DAILY_DIET_DATA: DietCategory[] = [
   {
     id: "fats",
     title: "Healthy Fats",
-    subtitle: "Essential fatty acids for hormone balance, joint lubrication, and vitamin absorption.",
+    subtitle:
+      "Essential fatty acids for hormone balance, joint lubrication, and vitamin absorption.",
     badgeColor: "bg-sky-50 text-sky-700 ring-sky-200",
     groups: [
       {
@@ -151,7 +192,8 @@ const DAILY_DIET_DATA: DietCategory[] = [
   {
     id: "produce",
     title: "Fruits & Vegetables",
-    subtitle: "Vitamins, minerals, hydration, and antioxidants for immunity and recovery.",
+    subtitle:
+      "Vitamins, minerals, hydration, and antioxidants for immunity and recovery.",
     badgeColor: "bg-violet-50 text-violet-700 ring-violet-200",
     groups: [
       {
@@ -191,7 +233,8 @@ const DAILY_DIET_DATA: DietCategory[] = [
   {
     id: "snacks",
     title: "Common Gym Snacks & Drinks",
-    subtitle: "Targeted pre-workout energy, fast post-workout recovery, and session hydration.",
+    subtitle:
+      "Targeted pre-workout energy, fast post-workout recovery, and session hydration.",
     badgeColor: "bg-rose-50 text-rose-700 ring-rose-200",
     groups: [
       {
@@ -219,6 +262,12 @@ const DAILY_DIET_DATA: DietCategory[] = [
 
 export default function DailyDietPage() {
   const [activeTab, setActiveTab] = useState<string>("all");
+  const [showAutoPlan, setShowAutoPlan] = useState<boolean>(true);
+  const [currentHour, setCurrentHour] = useState<number>(12);
+
+  useEffect(() => {
+    setCurrentHour(new Date().getHours());
+  }, []);
 
   const visibleCategories =
     activeTab === "all"
@@ -227,31 +276,94 @@ export default function DailyDietPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8">
+      {/* Auto Diet by Meal Time */}
+      <section className="mb-8 rounded-3xl border border-pink-200 bg-white p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-lg font-extrabold text-slate-900">
+              <Clock className="h-5 w-5 text-pink-500" />
+              Auto Diet Suggestion by Meal Time
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Automatically highlights what to eat right now based on your local time.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowAutoPlan((v) => !v)}
+            className="rounded-xl bg-pink-50 px-4 py-2 text-xs font-bold text-pink-600 ring-1 ring-pink-200 transition hover:bg-pink-100"
+          >
+            {showAutoPlan ? "Hide Auto Schedule" : "Show Auto Schedule"}
+          </button>
+        </div>
+
+        {showAutoPlan && (
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {AUTO_TIMED_PLAN.map((slot) => {
+              const isNow =
+                currentHour >= slot.hours[0] && currentHour < slot.hours[1];
+              return (
+                <div
+                  key={slot.slot}
+                  className={`rounded-2xl border p-4 transition ${
+                    isNow
+                      ? "border-pink-400 bg-pink-50/70 shadow-sm"
+                      : "border-slate-200 bg-slate-50/70"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-extrabold text-slate-900">
+                      {slot.slot}
+                    </span>
+                    {isNow && (
+                      <span className="rounded-full bg-pink-500 px-2 py-0.5 text-[10px] font-bold text-white">
+                        RIGHT NOW
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-2 text-xs leading-relaxed text-slate-600">
+                    {slot.meal}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
       {/* Header */}
-      <section className="rounded-3xl border border-slate-200 bg-white/90 p-6 shadow-sm md:p-8">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
+      <section className="rounded-3xl border border-slate-200 bg-white/95 p-6 shadow-sm md:p-8">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-pink-50 px-3 py-1 text-xs font-semibold text-pink-600 ring-1 ring-pink-200">
           <Sparkles className="h-3.5 w-3.5" />
           Complete Gym Nutrition Blueprint
         </span>
         <h1 className="mt-3 flex items-center gap-2.5 text-2xl font-extrabold text-slate-900 md:text-4xl">
-          <UtensilsCrossed className="h-7 w-7 text-emerald-600" />
+          <UtensilsCrossed className="h-7 w-7 text-pink-500" />
           Daily Gym Diet Guide
         </h1>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-600 md:text-base">
           A standard daily gym diet revolves around whole foods grouped by{" "}
           <strong className="text-slate-900">protein for muscle repair</strong>,{" "}
-          <strong className="text-slate-900">complex carbohydrates for training energy</strong>,{" "}
-          <strong className="text-slate-900">healthy fats for hormone support</strong>, and{" "}
-          <strong className="text-slate-900">micronutrients for recovery</strong>. Click any food to calculate its exact calories and vitamins.
+          <strong className="text-slate-900">
+            complex carbohydrates for training energy
+          </strong>
+          ,{" "}
+          <strong className="text-slate-900">
+            healthy fats for hormone support
+          </strong>
+          , and{" "}
+          <strong className="text-slate-900">micronutrients for recovery</strong>.
+          Click any food to calculate its exact calories and vitamins.
         </p>
 
         {/* Category Filter Tabs */}
         <div className="mt-6 flex flex-wrap gap-2">
           <button
+            type="button"
             onClick={() => setActiveTab("all")}
             className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
               activeTab === "all"
-                ? "bg-emerald-600 text-white shadow-sm"
+                ? "bg-pink-500 text-white shadow-sm"
                 : "border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
             }`}
           >
@@ -259,11 +371,12 @@ export default function DailyDietPage() {
           </button>
           {DAILY_DIET_DATA.map((cat) => (
             <button
+              type="button"
               key={cat.id}
               onClick={() => setActiveTab(cat.id)}
               className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
                 activeTab === cat.id
-                  ? "bg-emerald-600 text-white shadow-sm"
+                  ? "bg-pink-500 text-white shadow-sm"
                   : "border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
               }`}
             >
@@ -286,7 +399,7 @@ export default function DailyDietPage() {
 
             {category.groups.map((group) => (
               <div key={group.title} className="space-y-3">
-                <h3 className="text-sm font-bold uppercase tracking-wider text-emerald-700">
+                <h3 className="text-sm font-bold uppercase tracking-wider text-pink-600">
                   {group.title}
                 </h3>
 
@@ -294,15 +407,15 @@ export default function DailyDietPage() {
                   {group.items.map((item) => (
                     <Link
                       key={item.name}
-                      href={`/search?q=${encodeURIComponent(item.query)}`}
-                      className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:border-emerald-400 hover:shadow-md"
+                      href={`/foods?q=${encodeURIComponent(item.query)}`}
+                      className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:border-pink-300 hover:shadow-md"
                     >
                       <div>
                         <div className="flex items-start justify-between gap-2">
-                          <h4 className="text-base font-bold text-slate-900 group-hover:text-emerald-600">
+                          <h4 className="text-base font-bold text-slate-900 group-hover:text-pink-600">
                             {item.name}
                           </h4>
-                          <ArrowUpRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:text-emerald-600" />
+                          <ArrowUpRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:text-pink-600" />
                         </div>
 
                         <span
@@ -318,9 +431,12 @@ export default function DailyDietPage() {
 
                       <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-[11px]">
                         <span className="font-medium text-slate-500">
-                          Best Time: <strong className="text-slate-700">{item.timing}</strong>
+                          Best Time:{" "}
+                          <strong className="text-slate-700">
+                            {item.timing}
+                          </strong>
                         </span>
-                        <span className="font-semibold text-emerald-600">
+                        <span className="font-semibold text-pink-600">
                           Check Macros →
                         </span>
                       </div>

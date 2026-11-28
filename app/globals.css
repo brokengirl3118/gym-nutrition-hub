@@ -85,3 +85,18 @@ main .text-zinc-300 {
 ::-webkit-scrollbar-thumb:hover {
   background: #10b981;
 }
+@keyframes cat-bounce {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-3px) rotate(-2deg); }
+}
+@keyframes heart-float {
+  0%, 100% { transform: translateY(0px) scale(1); opacity: 0.9; }
+  50% { transform: translateY(-4px) scale(1.18); opacity: 1; }
+}
+@keyframes ear-wiggle {
+  0%, 90%, 100% { transform: rotate(0deg); }
+  95% { transform: rotate(-6deg); }
+}
+.animate-cat-bounce { animation: cat-bounce 2.4s ease-in-out infinite; }
+.animate-heart-float { animation: heart-float 1.8s ease-in-out infinite; }
+.animate-ear-wiggle { animation: ear-wiggle 3.2s ease-in-out infinite; }

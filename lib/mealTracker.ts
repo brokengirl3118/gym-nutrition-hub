@@ -1,3 +1,5 @@
+import { supabase } from "./supabase";
+
 export interface LoggedFood {
   logId: string;
   name: string;
@@ -20,7 +22,8 @@ export interface LoggedFood {
   };
 }
 
-const STORAGE_KEY = "nutriworld_daily_tracker";
+let memoryFoods: LoggedFood[] = [];
+let activeUserId: string | null = null;
 
 function notifyUpdate() {
   if (typeof window !== "undefined") {
@@ -28,20 +31,37 @@ function notifyUpdate() {
   }
 }
 
-export function getLoggedFoods(): LoggedFood[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
+export async function syncMealTrackerUser(userId: string | null) {
+  activeUserId = userId;
+  if (!userId || !supabase) {
+    memoryFoods = [];
+    notifyUpdate();
+    return;
   }
+
+  const { data } = await supabase
+    .from("user_meals")
+    .select("*")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false });
+
+  memoryFoods = (data || []).map((row: any) => ({
+    logId: row.log_id,
+    name: row.name,
+    grams: Number(row.grams),
+    addedAt: row.added_at,
+    nutrients: row.nutrients,
+  }));
+  notifyUpdate();
+}
+
+export function getLoggedFoods(): LoggedFood[] {
+  return memoryFoods;
 }
 
 export function addLoggedFood(
   item: Omit<LoggedFood, "logId" | "addedAt">
 ): LoggedFood[] {
-  const current = getLoggedFoods();
   const newItem: LoggedFood = {
     ...item,
     logId: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -50,20 +70,49 @@ export function addLoggedFood(
       minute: "2-digit",
     }),
   };
-  const updated = [newItem, ...current];
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+
+  memoryFoods = [newItem, ...memoryFoods];
   notifyUpdate();
-  return updated;
+
+  // Save to Supabase ONLY when logged in with Google (Guest mode saves nothing)
+  if (activeUserId && supabase) {
+    supabase
+      .from("user_meals")
+      .insert({
+        user_id: activeUserId,
+        log_id: newItem.logId,
+        name: newItem.name,
+        grams: newItem.grams,
+        added_at: newItem.addedAt,
+        nutrients: newItem.nutrients,
+      })
+      .then();
+  }
+
+  return memoryFoods;
 }
 
 export function removeLoggedFood(logId: string): LoggedFood[] {
-  const updated = getLoggedFoods().filter((item) => item.logId !== logId);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+  memoryFoods = memoryFoods.filter((item) => item.logId !== logId);
   notifyUpdate();
-  return updated;
+
+  if (activeUserId && supabase) {
+    supabase
+      .from("user_meals")
+      .delete()
+      .eq("user_id", activeUserId)
+      .eq("log_id", logId)
+      .then();
+  }
+
+  return memoryFoods;
 }
 
 export function clearLoggedFoods(): void {
-  localStorage.removeItem(STORAGE_KEY);
+  memoryFoods = [];
   notifyUpdate();
+
+  if (activeUserId && supabase) {
+    supabase.from("user_meals").delete().eq("user_id", activeUserId).then();
+  }
 }
