@@ -1,26 +1,66 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  body {
+    background-color: #020805;
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(16, 185, 129, 0.16), transparent 35%),
+      radial-gradient(circle at 85% 20%, rgba(5, 150, 105, 0.12), transparent 40%),
+      radial-gradient(circle at 50% 90%, rgba(16, 185, 129, 0.1), transparent 45%),
+      linear-gradient(180deg, #020a06 0%, #030705 55%, #010402 100%);
+    background-attachment: fixed;
+    color: #ecfdf5;
+    min-height: 100vh;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Reusable Black + Neon-Green Card */
+.neon-card {
+  background: linear-gradient(145deg, rgba(6, 20, 14, 0.88), rgba(2, 8, 5, 0.95));
+  border: 1.5px solid rgba(16, 185, 129, 0.45);
+  box-shadow:
+    0 0 18px rgba(16, 185, 129, 0.12),
+    inset 0 0 12px rgba(16, 185, 129, 0.05);
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.neon-card:hover {
+  border-color: #34d399;
+  box-shadow:
+    0 0 26px rgba(16, 185, 129, 0.28),
+    inset 0 0 16px rgba(16, 185, 129, 0.08);
+  transform: translateY(-2px);
+}
+
+/* Neon Green Button */
+.neon-btn {
+  background: linear-gradient(90deg, #10b981, #059669);
+  color: #020805;
+  border: 1px solid #34d399;
+  box-shadow: 0 0 16px rgba(16, 185, 129, 0.35);
+  transition: all 0.2s ease;
+}
+
+.neon-btn:hover {
+  background: linear-gradient(90deg, #34d399, #10b981);
+  box-shadow: 0 0 24px rgba(52, 211, 153, 0.55);
+}
+
+/* Custom Neon Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #020805;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(16, 185, 129, 0.45);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #34d399;
 }
