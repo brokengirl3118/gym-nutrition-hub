@@ -2,7 +2,8 @@
 
 import { useState, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { Search, Loader2, Utensils } from "lucide-react";
+import { Search, Loader2, Utensils, Plus, Check } from "lucide-react";
+import { addLoggedFood } from "@/lib/mealTracker";
 
 interface FoodItem {
   id: string;
@@ -27,27 +28,26 @@ interface FoodItem {
   };
 }
 
-// Adult RDA values (Ages 19-50)
 const RDA = {
   male: {
-    vitaminA: 900,   // mcg
-    vitaminC: 90,    // mg
-    vitaminD: 15,    // mcg
-    vitaminB12: 2.4, // mcg
-    calcium: 1000,   // mg
-    iron: 8,         // mg
-    zinc: 11,        // mg
-    magnesium: 400,  // mg
+    vitaminA: 900,
+    vitaminC: 90,
+    vitaminD: 15,
+    vitaminB12: 2.4,
+    calcium: 1000,
+    iron: 8,
+    zinc: 11,
+    magnesium: 400,
   },
   female: {
-    vitaminA: 700,   // mcg
-    vitaminC: 75,    // mg
-    vitaminD: 15,    // mcg
-    vitaminB12: 2.4, // mcg
-    calcium: 1000,   // mg
-    iron: 18,        // mg
-    zinc: 8,         // mg
-    magnesium: 310,  // mg
+    vitaminA: 700,
+    vitaminC: 75,
+    vitaminD: 15,
+    vitaminB12: 2.4,
+    calcium: 1000,
+    iron: 18,
+    zinc: 8,
+    magnesium: 310,
   },
 };
 
@@ -62,6 +62,7 @@ function SearchContent() {
   const [gender, setGender] = useState<"male" | "female">("male");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [addedMsg, setAddedMsg] = useState(false);
 
   const runSearch = async (searchTerm: string) => {
     if (!searchTerm.trim()) return;
@@ -91,6 +92,32 @@ function SearchContent() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     runSearch(query);
+  };
+
+  const handleAddToTracker = () => {
+    if (!selected || grams <= 0) return;
+    const factor = grams / 100;
+    addLoggedFood({
+      name: selected.name,
+      grams,
+      nutrients: {
+        calories: selected.per100g.calories * factor,
+        protein: selected.per100g.protein * factor,
+        carbs: selected.per100g.carbs * factor,
+        fat: selected.per100g.fat * factor,
+        fiber: selected.per100g.fiber * factor,
+        vitaminA: selected.per100g.vitaminA * factor,
+        vitaminC: selected.per100g.vitaminC * factor,
+        vitaminD: selected.per100g.vitaminD * factor,
+        vitaminB12: selected.per100g.vitaminB12 * factor,
+        calcium: selected.per100g.calcium * factor,
+        iron: selected.per100g.iron * factor,
+        zinc: selected.per100g.zinc * factor,
+        magnesium: selected.per100g.magnesium * factor,
+      },
+    });
+    setAddedMsg(true);
+    setTimeout(() => setAddedMsg(false), 1800);
   };
 
   const scale = (val: number) => ((val / 100) * grams).toFixed(1);
@@ -249,6 +276,24 @@ function SearchContent() {
                   ))}
                 </div>
               </div>
+
+              {/* Add to Daily Tracker Button */}
+              <button
+                onClick={handleAddToTracker}
+                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-3 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400"
+              >
+                {addedMsg ? (
+                  <>
+                    <Check className="h-4 w-4" />
+                    Added {grams}g to Daily Tracker!
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-4 w-4" />
+                    Add {grams}g to Daily Tracker
+                  </>
+                )}
+              </button>
 
               {/* Macros Grid */}
               <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
