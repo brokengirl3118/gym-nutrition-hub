@@ -43,14 +43,18 @@ export default function Navbar() {
   ];
 
   return (
-    <nav className="sticky top-0 z-50 border-b border-emerald-500/40 bg-black/80 shadow-[0_0_20px_rgba(16,185,129,0.18)] backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-3 py-3 sm:px-4">
-        <Link
-          href="/"
-          className="flex items-center gap-2 text-base font-extrabold tracking-tight text-emerald-400 drop-shadow-[0_0_8px_rgba(52,211,153,0.6)] sm:text-lg"
-        >
-          <Dumbbell className="h-6 w-6" />
-          <span className="hidden sm:inline">NutriWorld</span>
+    <nav className="sticky top-0 z-50 border-b border-cyan-500/25 bg-[#05070a]/85 backdrop-blur-xl">
+      {/* Top 2px Multi-Color Accent Strip */}
+      <div className="h-[2px] w-full bg-gradient-to-r from-emerald-400 via-cyan-400 to-violet-500" />
+
+      <div className="mx-auto flex max-w-7xl items-center justify-between px-3 py-3 sm:px-5">
+        <Link href="/" className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 items-center justify-center border border-cyan-400/50 bg-gradient-to-br from-emerald-500/20 to-violet-500/20 text-cyan-300">
+            <Dumbbell className="h-4 w-4" />
+          </div>
+          <span className="hidden bg-gradient-to-r from-emerald-400 via-cyan-300 to-violet-400 bg-clip-text text-lg font-black uppercase tracking-wider text-transparent sm:inline">
+            NutriWorld
+          </span>
         </Link>
 
         <div className="flex items-center gap-1 overflow-x-auto">
@@ -62,16 +66,16 @@ export default function Navbar() {
                 key={item.href}
                 href={item.href}
                 title={item.name}
-                className={`relative flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold transition sm:text-sm ${
+                className={`relative flex items-center gap-1.5 border px-2.5 py-2 text-xs font-bold uppercase tracking-wider transition sm:px-3 ${
                   active
-                    ? "border border-emerald-400 bg-emerald-500/20 text-emerald-300 shadow-[0_0_14px_rgba(16,185,129,0.4)]"
-                    : "border border-transparent text-zinc-300 hover:border-emerald-500/30 hover:bg-emerald-950/50 hover:text-emerald-300"
+                    ? "border-cyan-400/80 bg-gradient-to-r from-emerald-500/15 via-cyan-500/15 to-violet-500/15 text-cyan-300 shadow-[0_0_15px_rgba(6,182,212,0.25)]"
+                    : "border-transparent text-zinc-400 hover:border-zinc-700 hover:bg-white/5 hover:text-white"
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" />
                 <span className="hidden lg:inline">{item.name}</span>
                 {item.showBadge && trackerCount > 0 && (
-                  <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-400 px-1 text-[10px] font-extrabold text-black">
+                  <span className="inline-flex h-4 min-w-4 items-center justify-center bg-gradient-to-r from-emerald-400 to-cyan-400 px-1 text-[10px] font-black text-black">
                     {trackerCount}
                   </span>
                 )}
